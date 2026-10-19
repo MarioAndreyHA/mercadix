@@ -994,7 +994,7 @@ const ejecutarConfirmacion = async () => {
         <div v-for="producto in productos" :key="producto.id" :class="{'opacity-75': producto.stock === 0}" class="bg-mercadix-light p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow relative">
           
           <div @click="verDetalle(producto)" class="h-48 rounded-lg mb-4 overflow-hidden bg-gray-100 flex items-center justify-center relative cursor-pointer group">
-            <img v-if="producto.imagen_url" :src="producto.imagen_url" :alt="producto.nombre" :class="{'grayscale': Number(producto.stock) <= 0}" class="w-full h-full object-cover transition-transform group-hover:scale-105" />
+            <img v-if="producto.imagen_url" :src="`${import.meta.env.VITE_API_URL}${producto.imagen_url}`" :alt="producto.nombre" :class="{'grayscale': Number(producto.stock) <= 0}" class="w-full h-full object-cover transition-transform group-hover:scale-105" />
             <span v-else class="text-gray-400">[ Sin Imagen ]</span>
             
             <div v-if="Number(producto.stock) <= 0" class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
@@ -1194,19 +1194,19 @@ const ejecutarConfirmacion = async () => {
           <div class="flex-1">
             <!-- Imagen Principal Seleccionada -->
             <div class="bg-gray-100 rounded-2xl overflow-hidden mb-4 border border-gray-200 h-96 flex items-center justify-center">
-              <img :src="imagenActivaDetalle || productoSeleccionado.imagen_url" class="w-full h-full object-contain mix-blend-multiply" />
+              <img :src="`${import.meta.env.VITE_API_URL}${imagenActivaDetalle || productoSeleccionado.imagen_url}`" class="w-full h-full object-contain mix-blend-multiply" />
             </div>
             
             <!-- Carrusel de Miniaturas -->
             <div class="flex space-x-3 overflow-x-auto pb-2 scrollbar-hide">
               <!-- Miniatura de Portada -->
               <button @click="imagenActivaDetalle = productoSeleccionado.imagen_url" :class="{'ring-2 ring-mercadix-purple border-transparent': imagenActivaDetalle === productoSeleccionado.imagen_url}" class="w-20 h-20 shrink-0 rounded-lg border border-gray-200 overflow-hidden bg-white">
-                <img :src="productoSeleccionado.imagen_url" class="w-full h-full object-cover" />
+                <img :src="`${import.meta.env.VITE_API_URL}${productoSeleccionado.imagen_url}`" class="w-full h-full object-cover" />
               </button>
               
               <!-- Miniaturas de Galería -->
               <button v-for="(img, index) in productoSeleccionado.galeria" :key="index" @click="imagenActivaDetalle = img" :class="{'ring-2 ring-mercadix-purple border-transparent': imagenActivaDetalle === img}" class="w-20 h-20 shrink-0 rounded-lg border border-gray-200 overflow-hidden bg-white transition-all">
-                <img :src="img" class="w-full h-full object-cover" />
+                <img :src="`${import.meta.env.VITE_API_URL}${img}`" class="w-full h-full object-cover" />
               </button>
             </div>
           </div>
@@ -1341,12 +1341,12 @@ const ejecutarConfirmacion = async () => {
                 <!-- Portada (Siempre la primera destacada) -->
                 <div class="relative rounded-lg overflow-hidden border-2 border-mercadix-purple shadow-sm group">
                   <span class="absolute top-0 left-0 bg-mercadix-purple text-white text-[10px] font-black px-2 py-1 z-10 w-full text-center tracking-widest uppercase">Portada</span>
-                  <img :src="formProducto.imagen_url" class="h-32 w-full object-cover mt-6" />
+                  <img :src="`${import.meta.env.VITE_API_URL}${formProducto.imagen_url}`" class="h-32 w-full object-cover mt-6" />
                 </div>
                 
                 <!-- Resto de la galería -->
                 <div v-for="(img, index) in formProducto.galeria" :key="index" class="relative rounded-lg overflow-hidden border border-gray-300 group">
-                  <img :src="img" class="h-32 w-full object-cover" />
+                  <img :src="`${import.meta.env.VITE_API_URL}${img}`" class="h-32 w-full object-cover" />
                   
                   <!-- Controles flotantes al pasar el mouse -->
                   <div class="absolute inset-0 bg-black bg-opacity-60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center space-y-2 transition-opacity">
@@ -1364,7 +1364,7 @@ const ejecutarConfirmacion = async () => {
         <div v-if="misProductos.length === 0 && !mostrarFormularioProducto" class="text-center bg-gray-50 p-10 rounded-xl border border-gray-200"><p class="text-gray-500 text-lg">Aún no tienes productos a la venta.</p></div>
         <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <div v-for="item in misProductos" :key="item.id" class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col">
-            <img v-if="item.imagen_url" :src="item.imagen_url" class="w-full h-32 object-cover rounded-md mb-4 bg-gray-100" />
+            <img v-if="item.imagen_url" :src="`${import.meta.env.VITE_API_URL}${item.imagen_url}`" class="w-full h-32 object-cover rounded-md mb-4 bg-gray-100" />
             <div v-else class="w-full h-32 rounded-md bg-gray-100 mb-4 flex items-center justify-center text-gray-400 text-sm">Sin img</div>
             <h4 class="font-bold text-mercadix-dark truncate">{{ item.nombre }}</h4>
             <p class="text-sm text-gray-500 mb-4">Stock: <span :class="Number(item.stock) <= 0 ? 'text-red-500 font-bold' : 'text-gray-700 font-bold'">{{ item.stock }}</span></p>
@@ -1404,7 +1404,7 @@ const ejecutarConfirmacion = async () => {
             
             <div class="p-6 flex flex-col lg:flex-row gap-6">
               <div class="flex flex-1 items-start space-x-4 border-r border-gray-100 pr-6">
-                <img v-if="venta.imagen_url" :src="venta.imagen_url" class="w-20 h-20 object-cover rounded shadow-sm" />
+                <img v-if="venta.imagen_url" :src="`${import.meta.env.VITE_API_URL}${venta.imagen_url}`" class="w-20 h-20 object-cover rounded shadow-sm" />
                 <div>
                   <h4 class="font-bold text-gray-800 text-lg">{{ venta.producto_nombre }}</h4>
                   <p class="text-gray-500">Cantidad: <span class="font-bold text-gray-700">{{ venta.cantidad }}</span></p>
@@ -1466,7 +1466,7 @@ const ejecutarConfirmacion = async () => {
                 
                 <!-- Info del Producto -->
                 <div class="flex items-center space-x-4 mb-4">
-                  <img v-if="item.imagen_url" :src="item.imagen_url" class="w-16 h-16 object-cover rounded-md bg-gray-200 shadow-sm" />
+                  <img v-if="item.imagen_url" :src="`${import.meta.env.VITE_API_URL}${item.imagen_url}`" class="w-16 h-16 object-cover rounded-md bg-gray-200 shadow-sm" />
                   <div v-else class="w-16 h-16 rounded-md bg-gray-200 flex items-center justify-center text-xs text-gray-400">Sin img</div>
                   <div class="flex-1">
                     <h4 class="font-bold text-mercadix-dark text-lg">{{ item.nombre }}</h4>
@@ -1513,7 +1513,7 @@ const ejecutarConfirmacion = async () => {
         <div class="space-y-4 mb-8">
             <div v-for="item in carrito" :key="item.id" class="flex justify-between items-center bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
             <div class="flex items-center space-x-4 flex-1">
-              <img v-if="item.imagen_url" :src="item.imagen_url" class="w-16 h-16 object-cover rounded-md border border-gray-200 shadow-sm" />
+              <img v-if="item.imagen_url" :src="`${import.meta.env.VITE_API_URL}${item.imagen_url}`" class="w-16 h-16 object-cover rounded-md border border-gray-200 shadow-sm" />
               <div v-else class="w-16 h-16 rounded-md bg-gray-100 flex items-center justify-center text-xs text-gray-400 border border-gray-200">Sin img</div>
               <div><h4 class="font-bold text-lg text-mercadix-dark">{{ item.nombre }}</h4><p class="text-gray-500">${{ item.precio }} c/u</p></div>
             </div>
@@ -1791,7 +1791,7 @@ const ejecutarConfirmacion = async () => {
                   <tr v-for="prod in productosFiltradosAdmin" :key="prod.id" class="hover:bg-gray-50 transition-colors group">
                     <td class="p-5">
                       <div class="flex items-center space-x-4">
-                        <img v-if="prod.imagen_url" :src="prod.imagen_url" class="w-12 h-12 object-cover rounded-lg shadow-sm border border-gray-200" />
+                        <img v-if="prod.imagen_url" :src="`${import.meta.env.VITE_API_URL}${prod.imagen_url}`" class="w-12 h-12 object-cover rounded-lg shadow-sm border border-gray-200" />
                         <div v-else class="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center text-[10px] text-gray-400 border border-gray-200">Sin Img</div>
                         <div>
                           <p class="font-bold text-gray-900 truncate max-w-xs" :title="prod.nombre">{{ prod.nombre }}</p>
