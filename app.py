@@ -876,7 +876,7 @@ def subir_imagen():
         nombre_unico = f"{uuid.uuid4().hex}.{extension}"
         ruta_guardado = os.path.join(app.config['UPLOAD_FOLDER'], nombre_unico)
         archivo.save(ruta_guardado)
-        url_publica = f"http://127.0.0.1:5000/static/uploads/{nombre_unico}"
+        url_publica = f"/static/uploads/{nombre_unico}"
         return jsonify({"url": url_publica}), 200
 
 
