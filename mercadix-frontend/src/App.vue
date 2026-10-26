@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
+const apiUrl = import.meta.env.VITE_API_URL
 
 // ============================================================================
 // 1. VARIABLES GENERALES Y NAVEGACIÓN
@@ -20,7 +21,7 @@ const formRegistro = ref({ nombre: '', apellidos: '', correo: '', password: '', 
 const iniciarSesion = async () => {
   errorLogin.value = '' 
   try {
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/login`, {
+    const respuesta = await fetch(`${apiUrl}/api/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(formLogin.value)
@@ -49,7 +50,7 @@ const iniciarSesion = async () => {
 
 const registrarCuenta = async () => {
   try {
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/registro`, {
+    const respuesta = await fetch(`${apiUrl}/api/registro`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(formRegistro.value)
@@ -131,7 +132,7 @@ const actualizarMiPerfil = async () => {
   try {
     const token = localStorage.getItem('tokenMercadix') // 1. Recuperamos la llave
 
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/usuarios/${usuarioActual.value.id}`, {
+    const respuesta = await fetch(`${apiUrl}/api/usuarios/${usuarioActual.value.id}`, {
       method: 'PUT',
       headers: { 
         'Content-Type': 'application/json',
@@ -194,7 +195,7 @@ const totalPaginas = ref(1)
 // Descarga solo la lista de categorías
 const cargarCategorias = async () => {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/categorias`)
+    const res = await fetch(`${apiUrl}/api/categorias`)
     if (res.ok) categoriasDisponibles.value = await res.json()
   } catch (e) { console.error("Error categorías:", e) }
 }
@@ -203,7 +204,7 @@ const cargarCategorias = async () => {
 const cargarCatalogo = async (pagina = 1) => {
   paginaActual.value = pagina
   try {
-    const url = new URL(`${import.meta.env.VITE_API_URL}/api/productos`)
+    const url = new URL(`${apiUrl}/api/productos`)
     url.searchParams.append('page', pagina)
     url.searchParams.append('limit', 12)
     url.searchParams.append('categoria', categoriaSeleccionada.value)
@@ -247,7 +248,7 @@ const verDetalle = async (producto) => {
   vistaActual.value = 'detalle'
 
   try {
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/resenas/producto/${producto.id}`)
+    const respuesta = await fetch(`${apiUrl}/api/resenas/producto/${producto.id}`)
     if (respuesta.ok) {
       resenasProducto.value = await respuesta.json()
     } else {
@@ -267,14 +268,14 @@ const enviarResena = async () => {
     comentario: formResena.value.comentario
   }
   try {
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/resenas`, {
+    const respuesta = await fetch(`${apiUrl}/api/resenas`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     })
     if (respuesta.ok) {
       formResena.value = { calificacion: 5, comentario: '' }
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/resenas/producto/${productoSeleccionado.value.id}`)
+      const res = await fetch(`${apiUrl}/api/resenas/producto/${productoSeleccionado.value.id}`)
       resenasProducto.value = await res.json()
     }
   } catch (error) {
@@ -294,7 +295,7 @@ const historialCompras = ref([])
 const cargarCarritoBD = async () => {
   if (!usuarioActual.value) return
   try {
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/carrito/${usuarioActual.value.id}`)
+    const respuesta = await fetch(`${apiUrl}/api/carrito/${usuarioActual.value.id}`)
     if (respuesta.ok) carrito.value = await respuesta.json()
   } catch (error) {
     console.error("Error al cargar carrito:", error)
@@ -317,7 +318,7 @@ const agregarAlCarrito = async (producto, cantidadAgregar = 1) => {
 
   if (usuarioActual.value) {
     // Si tiene cuenta, guardamos directo en PostgreSQL
-    await fetch(`${import.meta.env.VITE_API_URL}/api/carrito`, {
+    await fetch(`${apiUrl}/api/carrito`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ usuario_id: usuarioActual.value.id, producto_id: producto.id, cantidad: cantidadAgregar })
@@ -342,7 +343,7 @@ const aumentarCantidad = async (productoId) => {
   }
   
   if (usuarioActual.value) {
-    await fetch(`${import.meta.env.VITE_API_URL}/api/carrito/actualizar`, {
+    await fetch(`${apiUrl}/api/carrito/actualizar`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ usuario_id: usuarioActual.value.id, producto_id: productoId, cantidad: item.cantidad + 1 })
@@ -358,7 +359,7 @@ const disminuirCantidad = async (productoId) => {
   if (!item || item.cantidad <= 1) return
   
   if (usuarioActual.value) {
-    await fetch(`${import.meta.env.VITE_API_URL}/api/carrito/actualizar`, {
+    await fetch(`${apiUrl}/api/carrito/actualizar`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ usuario_id: usuarioActual.value.id, producto_id: productoId, cantidad: item.cantidad - 1 })
@@ -378,7 +379,7 @@ const eliminarDelCarrito = (productoId) => {
     `¿Estás seguro de que deseas quitar "${item.nombre}" de tu carrito de compras?`,
     async () => {
       if (usuarioActual.value) {
-        await fetch(`${import.meta.env.VITE_API_URL}/api/carrito/${usuarioActual.value.id}/${productoId}`, { method: 'DELETE' })
+        await fetch(`${apiUrl}/api/carrito/${usuarioActual.value.id}/${productoId}`, { method: 'DELETE' })
         await cargarCarritoBD()
       } else {
         // Modo visitante local
@@ -408,14 +409,14 @@ const enviarOrden = async (metodoElegido) => {
     productos: carrito.value.map(item => ({ id: item.id, cantidad: item.cantidad, precio: item.precio }))
   }
   try {
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/ordenes`, {
+    const respuesta = await fetch(`${apiUrl}/api/ordenes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     })
     if (respuesta.ok) {
       // NUEVO: Si la compra es un éxito, borramos el carrito de la base de datos
-      await fetch(`${import.meta.env.VITE_API_URL}/api/carrito/${usuarioActual.value.id}`, { method: 'DELETE' })
+      await fetch(`${apiUrl}/api/carrito/${usuarioActual.value.id}`, { method: 'DELETE' })
       carrito.value = []
       await cargarHistorial() 
       vistaActual.value = 'historial'
@@ -432,7 +433,7 @@ const enviarOrden = async (metodoElegido) => {
 const cargarHistorial = async () => {
   if (!usuarioActual.value) return
   try {
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/ordenes/usuario/${usuarioActual.value.id}`)
+    const respuesta = await fetch(`${apiUrl}/api/ordenes/usuario/${usuarioActual.value.id}`)
     if (respuesta.ok) {
       historialCompras.value = await respuesta.json()
       vistaActual.value = 'historial' 
@@ -478,7 +479,7 @@ watch(() => formProducto.value, () => {
 const cargarMisProductos = async () => {
   if (!usuarioActual.value) return
   try {
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/productos/vendedor/${usuarioActual.value.id}`)
+    const respuesta = await fetch(`${apiUrl}/api/productos/vendedor/${usuarioActual.value.id}`)
     if (respuesta.ok) misProductos.value = await respuesta.json()
   } catch (error) {
     console.error("Error cargando mis productos:", error)
@@ -488,7 +489,7 @@ const cargarMisProductos = async () => {
 const cargarMisVentas = async () => {
   if (!usuarioActual.value) return
   try {
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/ventas/vendedor/${usuarioActual.value.id}`)
+    const respuesta = await fetch(`${apiUrl}/api/ventas/vendedor/${usuarioActual.value.id}`)
     if (respuesta.ok) misVentas.value = await respuesta.json()
   } catch (error) {
     console.error("Error cargando ventas:", error)
@@ -498,10 +499,10 @@ const cargarMisVentas = async () => {
 const guardarProducto = async () => {
   try {
     const payload = { ...formProducto.value, vendedor_id: usuarioActual.value.id }
-    let url = `${import.meta.env.VITE_API_URL}/api/productos`
+    let url = `${apiUrl}/api/productos`
     let metodo = 'POST'
     if (productoEnEdicion.value) {
-      url = `${import.meta.env.VITE_API_URL}/api/productos/${productoEnEdicion.value}`
+      url = `${apiUrl}/api/productos/${productoEnEdicion.value}`
       metodo = 'PUT'
     }
     const respuesta = await fetch(url, {
@@ -537,7 +538,7 @@ const manejarSubidaImagen = async (evento) => {
     formData.append('imagen', archivos[i])
     
     try {
-      const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/upload`, { method: 'POST', body: formData })
+      const respuesta = await fetch(`${apiUrl}/api/upload`, { method: 'POST', body: formData })
       const datos = await respuesta.json()
       
       if (respuesta.ok) {
@@ -598,7 +599,7 @@ const eliminarProducto = (productoId) => {
     `¿Estás seguro de que deseas eliminar "${nombre}" de tu tienda? Esta acción no se puede deshacer y el producto desaparecerá del catálogo público.`,
     async () => {
       try {
-        const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/productos/${productoId}`, { method: 'DELETE' })
+        const respuesta = await fetch(`${apiUrl}/api/productos/${productoId}`, { method: 'DELETE' })
         if (respuesta.ok) {
           await cargarMisProductos()
           cargarCatalogo(1) // Forzamos que el catálogo público se actualice también
@@ -614,7 +615,7 @@ const eliminarProducto = (productoId) => {
 
 const actualizarEstadoEnvio = async (ordenId, productoId, nuevoEstado) => {
   try {
-    await fetch(`${import.meta.env.VITE_API_URL}/api/ventas/envio`, {
+    await fetch(`${apiUrl}/api/ventas/envio`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ orden_id: ordenId, producto_id: productoId, estado_envio: nuevoEstado })
@@ -640,7 +641,7 @@ const nuevoMensaje = ref('')
 const abrirChat = async (ordenId, productoId, destinatarioId, nombreContacto) => {
   chatConfig.value = { visible: true, orden_id: ordenId, producto_id: productoId, destinatario_id: destinatarioId, nombre_contacto: nombreContacto }
   try {
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/mensajes/chat/${ordenId}/${productoId}`)
+    const respuesta = await fetch(`${apiUrl}/api/mensajes/chat/${ordenId}/${productoId}`)
     if (respuesta.ok) mensajesChat.value = await respuesta.json()
   } catch (error) {
     console.error("Error cargando chat:", error)
@@ -657,14 +658,14 @@ const enviarMensajeChat = async () => {
     contenido: nuevoMensaje.value
   }
   try {
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/mensajes`, {
+    const respuesta = await fetch(`${apiUrl}/api/mensajes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     })
     if (respuesta.ok) {
       nuevoMensaje.value = '' 
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/mensajes/chat/${chatConfig.value.orden_id}/${chatConfig.value.producto_id}`)
+      const res = await fetch(`${apiUrl}/api/mensajes/chat/${chatConfig.value.orden_id}/${chatConfig.value.producto_id}`)
       mensajesChat.value = await res.json()
     }
   } catch (error) {
@@ -775,7 +776,7 @@ const bandejaMensajes = ref([])
 const cargarBandeja = async () => {
   if (!usuarioActual.value) return
   try {
-    const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/api/mensajes/bandeja/${usuarioActual.value.id}`)
+    const respuesta = await fetch(`${apiUrl}/api/mensajes/bandeja/${usuarioActual.value.id}`)
     if (respuesta.ok) {
       bandejaMensajes.value = await respuesta.json()
       vistaActual.value = 'inbox'
@@ -827,9 +828,9 @@ const recargarDatosAdmin = async () => {
   try {
     // Descargamos todo al mismo tiempo para que sea rapidísimo
     const [resMetricas, resUsuarios, resProductos] = await Promise.all([
-      fetch(`${import.meta.env.VITE_API_URL}/api/admin/metricas`),
-      fetch(`${import.meta.env.VITE_API_URL}/api/admin/usuarios`),
-      fetch(`${import.meta.env.VITE_API_URL}/api/admin/productos`)
+      fetch(`${apiUrl}/api/admin/metricas`),
+      fetch(`${apiUrl}/api/admin/usuarios`),
+      fetch(`${apiUrl}/api/admin/productos`)
     ])
     
     if (resMetricas.ok) metricasGlobales.value = await resMetricas.json()
@@ -849,7 +850,7 @@ const eliminarUsuarioGlobal = (id, nombre, rol) => {
     `¿Estás absolutamente seguro de eliminar al usuario "${nombre}"? Perderá todos sus productos, historial y acceso. Esta acción es irreversible.`,
     async () => {
       try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/usuarios/${id}`, { method: 'DELETE' })
+        const res = await fetch(`${apiUrl}/api/admin/usuarios/${id}`, { method: 'DELETE' })
         if (res.ok) await recargarDatosAdmin()
         else alert("⚠ Error al eliminar.") // Podemos hacer un modal de error después
       } catch (error) { console.error(error) }
@@ -863,7 +864,7 @@ const eliminarProductoGlobal = (id, nombre) => {
     `¿Deseas eliminar el producto "${nombre}" permanentemente del catálogo?`,
     async () => {
       try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/productos/${id}`, { method: 'DELETE' })
+        const res = await fetch(`${apiUrl}/api/admin/productos/${id}`, { method: 'DELETE' })
         if (res.ok) {
           await recargarDatosAdmin()
           cargarCatalogo(1) // Actualiza el catálogo público también
@@ -994,7 +995,7 @@ const ejecutarConfirmacion = async () => {
         <div v-for="producto in productos" :key="producto.id" :class="{'opacity-75': producto.stock === 0}" class="bg-mercadix-light p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow relative">
           
           <div @click="verDetalle(producto)" class="h-48 rounded-lg mb-4 overflow-hidden bg-gray-100 flex items-center justify-center relative cursor-pointer group">
-            <img v-if="producto.imagen_url" :src="`${import.meta.env.VITE_API_URL}${producto.imagen_url}`" :alt="producto.nombre" :class="{'grayscale': Number(producto.stock) <= 0}" class="w-full h-full object-cover transition-transform group-hover:scale-105" />
+            <img v-if="producto.imagen_url" :src="`${apiUrl}${producto.imagen_url}`" :alt="producto.nombre" :class="{'grayscale': Number(producto.stock) <= 0}" class="w-full h-full object-cover transition-transform group-hover:scale-105" />
             <span v-else class="text-gray-400">[ Sin Imagen ]</span>
             
             <div v-if="Number(producto.stock) <= 0" class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
@@ -1194,19 +1195,19 @@ const ejecutarConfirmacion = async () => {
           <div class="flex-1">
             <!-- Imagen Principal Seleccionada -->
             <div class="bg-gray-100 rounded-2xl overflow-hidden mb-4 border border-gray-200 h-96 flex items-center justify-center">
-              <img :src="`${import.meta.env.VITE_API_URL}${imagenActivaDetalle || productoSeleccionado.imagen_url}`" class="w-full h-full object-contain mix-blend-multiply" />
+              <img :src="`${apiUrl}${imagenActivaDetalle || productoSeleccionado.imagen_url}`" class="w-full h-full object-contain mix-blend-multiply" />
             </div>
             
             <!-- Carrusel de Miniaturas -->
             <div class="flex space-x-3 overflow-x-auto pb-2 scrollbar-hide">
               <!-- Miniatura de Portada -->
               <button @click="imagenActivaDetalle = productoSeleccionado.imagen_url" :class="{'ring-2 ring-mercadix-purple border-transparent': imagenActivaDetalle === productoSeleccionado.imagen_url}" class="w-20 h-20 shrink-0 rounded-lg border border-gray-200 overflow-hidden bg-white">
-                <img :src="`${import.meta.env.VITE_API_URL}${productoSeleccionado.imagen_url}`" class="w-full h-full object-cover" />
+                <img :src="`${apiUrl}${productoSeleccionado.imagen_url}`" class="w-full h-full object-cover" />
               </button>
               
               <!-- Miniaturas de Galería -->
               <button v-for="(img, index) in productoSeleccionado.galeria" :key="index" @click="imagenActivaDetalle = img" :class="{'ring-2 ring-mercadix-purple border-transparent': imagenActivaDetalle === img}" class="w-20 h-20 shrink-0 rounded-lg border border-gray-200 overflow-hidden bg-white transition-all">
-                <img :src="`${import.meta.env.VITE_API_URL}${img}`" class="w-full h-full object-cover" />
+                <img :src="`${apiUrl}${img}`" class="w-full h-full object-cover" />
               </button>
             </div>
           </div>
@@ -1341,12 +1342,12 @@ const ejecutarConfirmacion = async () => {
                 <!-- Portada (Siempre la primera destacada) -->
                 <div class="relative rounded-lg overflow-hidden border-2 border-mercadix-purple shadow-sm group">
                   <span class="absolute top-0 left-0 bg-mercadix-purple text-white text-[10px] font-black px-2 py-1 z-10 w-full text-center tracking-widest uppercase">Portada</span>
-                  <img :src="`${import.meta.env.VITE_API_URL}${formProducto.imagen_url}`" class="h-32 w-full object-cover mt-6" />
+                  <img :src="`${apiUrl}${formProducto.imagen_url}`" class="h-32 w-full object-cover mt-6" />
                 </div>
                 
                 <!-- Resto de la galería -->
                 <div v-for="(img, index) in formProducto.galeria" :key="index" class="relative rounded-lg overflow-hidden border border-gray-300 group">
-                  <img :src="`${import.meta.env.VITE_API_URL}${img}`" class="h-32 w-full object-cover" />
+                  <img :src="`${apiUrl}${img}`" class="h-32 w-full object-cover" />
                   
                   <!-- Controles flotantes al pasar el mouse -->
                   <div class="absolute inset-0 bg-black bg-opacity-60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center space-y-2 transition-opacity">
@@ -1364,7 +1365,7 @@ const ejecutarConfirmacion = async () => {
         <div v-if="misProductos.length === 0 && !mostrarFormularioProducto" class="text-center bg-gray-50 p-10 rounded-xl border border-gray-200"><p class="text-gray-500 text-lg">Aún no tienes productos a la venta.</p></div>
         <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <div v-for="item in misProductos" :key="item.id" class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col">
-            <img v-if="item.imagen_url" :src="`${import.meta.env.VITE_API_URL}${item.imagen_url}`" class="w-full h-32 object-cover rounded-md mb-4 bg-gray-100" />
+            <img v-if="item.imagen_url" :src="`${apiUrl}${item.imagen_url}`" class="w-full h-32 object-cover rounded-md mb-4 bg-gray-100" />
             <div v-else class="w-full h-32 rounded-md bg-gray-100 mb-4 flex items-center justify-center text-gray-400 text-sm">Sin img</div>
             <h4 class="font-bold text-mercadix-dark truncate">{{ item.nombre }}</h4>
             <p class="text-sm text-gray-500 mb-4">Stock: <span :class="Number(item.stock) <= 0 ? 'text-red-500 font-bold' : 'text-gray-700 font-bold'">{{ item.stock }}</span></p>
@@ -1404,7 +1405,7 @@ const ejecutarConfirmacion = async () => {
             
             <div class="p-6 flex flex-col lg:flex-row gap-6">
               <div class="flex flex-1 items-start space-x-4 border-r border-gray-100 pr-6">
-                <img v-if="venta.imagen_url" :src="`${import.meta.env.VITE_API_URL}${venta.imagen_url}`" class="w-20 h-20 object-cover rounded shadow-sm" />
+                <img v-if="venta.imagen_url" :src="`${apiUrl}${venta.imagen_url}`" class="w-20 h-20 object-cover rounded shadow-sm" />
                 <div>
                   <h4 class="font-bold text-gray-800 text-lg">{{ venta.producto_nombre }}</h4>
                   <p class="text-gray-500">Cantidad: <span class="font-bold text-gray-700">{{ venta.cantidad }}</span></p>
@@ -1466,7 +1467,7 @@ const ejecutarConfirmacion = async () => {
                 
                 <!-- Info del Producto -->
                 <div class="flex items-center space-x-4 mb-4">
-                  <img v-if="item.imagen_url" :src="`${import.meta.env.VITE_API_URL}${item.imagen_url}`" class="w-16 h-16 object-cover rounded-md bg-gray-200 shadow-sm" />
+                  <img v-if="item.imagen_url" :src="`${apiUrl}${item.imagen_url}`" class="w-16 h-16 object-cover rounded-md bg-gray-200 shadow-sm" />
                   <div v-else class="w-16 h-16 rounded-md bg-gray-200 flex items-center justify-center text-xs text-gray-400">Sin img</div>
                   <div class="flex-1">
                     <h4 class="font-bold text-mercadix-dark text-lg">{{ item.nombre }}</h4>
@@ -1513,7 +1514,7 @@ const ejecutarConfirmacion = async () => {
         <div class="space-y-4 mb-8">
             <div v-for="item in carrito" :key="item.id" class="flex justify-between items-center bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
             <div class="flex items-center space-x-4 flex-1">
-              <img v-if="item.imagen_url" :src="`${import.meta.env.VITE_API_URL}${item.imagen_url}`" class="w-16 h-16 object-cover rounded-md border border-gray-200 shadow-sm" />
+              <img v-if="item.imagen_url" :src="`${apiUrl}${item.imagen_url}`" class="w-16 h-16 object-cover rounded-md border border-gray-200 shadow-sm" />
               <div v-else class="w-16 h-16 rounded-md bg-gray-100 flex items-center justify-center text-xs text-gray-400 border border-gray-200">Sin img</div>
               <div><h4 class="font-bold text-lg text-mercadix-dark">{{ item.nombre }}</h4><p class="text-gray-500">${{ item.precio }} c/u</p></div>
             </div>
@@ -1791,7 +1792,7 @@ const ejecutarConfirmacion = async () => {
                   <tr v-for="prod in productosFiltradosAdmin" :key="prod.id" class="hover:bg-gray-50 transition-colors group">
                     <td class="p-5">
                       <div class="flex items-center space-x-4">
-                        <img v-if="prod.imagen_url" :src="`${import.meta.env.VITE_API_URL}${prod.imagen_url}`" class="w-12 h-12 object-cover rounded-lg shadow-sm border border-gray-200" />
+                        <img v-if="prod.imagen_url" :src="`${apiUrl}${prod.imagen_url}`" class="w-12 h-12 object-cover rounded-lg shadow-sm border border-gray-200" />
                         <div v-else class="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center text-[10px] text-gray-400 border border-gray-200">Sin Img</div>
                         <div>
                           <p class="font-bold text-gray-900 truncate max-w-xs" :title="prod.nombre">{{ prod.nombre }}</p>
