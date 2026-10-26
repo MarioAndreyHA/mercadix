@@ -7,9 +7,43 @@ import math
 import os
 import uuid
 import json
+import jwt
+import datetime
+from functools import wraps
+
+
 
 app = Flask(__name__)
 CORS(app)
+
+# LLAVE MAESTRA PARA ENCRIPTAR .env
+app.config['SECRET_KEY'] = 'mercadix_super_secreto_2026_seguridad_extrema'
+
+def token_requerido(f):
+    @wraps(f)
+    def decorador(*args, **kwargs):
+        token = None
+        # Vue enviará el token en el encabezado "Authorization: Bearer <token>"
+        if 'Authorization' in request.headers:
+            partes = request.headers['Authorization'].split()
+            if len(partes) == 2 and partes[0] == 'Bearer':
+                token = partes[1]
+        
+        if not token:
+            return jsonify({'error': 'Acceso denegado: Falta el token de seguridad'}), 401
+            
+        try:
+            # Desencriptamos el token usando nuestra llave maestra
+            data = jwt.decode(token, app.config['SECRET_KEY'], algorithms=["HS256"])
+            usuario_id_token = data['usuario_id']
+        except jwt.ExpiredSignatureError:
+            return jsonify({'error': 'Tu sesión ha expirado, vuelve a iniciar sesión'}), 401
+        except jwt.InvalidTokenError:
+            return jsonify({'error': 'Token inválido o corrupto'}), 401
+            
+        # Le pasamos el ID del usuario verificado a la ruta que lo solicitó
+        return f(usuario_id_token, *args, **kwargs)
+    return decorador
 
 # ============================================================================
 # CONFIGURACIÓN DE BASE DE DATOS
@@ -19,7 +53,15 @@ DB_NAME = "tienda"
 DB_USER = "postgres"
 DB_PASS = "admin"
 
+import os # Asegúrate de tener esto arriba con tus imports
+
 def obtener_conexion():
+    url_bd = os.getenv("DATABASE_URL")
+    # Si existe DATABASE_URL, estamos en Render
+    if url_bd:
+        return psycopg2.connect(url_bd, sslmode='require', client_encoding='utf8')
+    
+    # Si no existe, usamos tu base de datos local
     return psycopg2.connect(
         host=DB_HOST,
         database=DB_NAME,
@@ -42,61 +84,53 @@ def inicio():
 
 @app.route('/api/registro', methods=['POST'])
 def registrar_usuario():
-    """Crea una nueva cuenta de usuario (Cliente o Vendedor)"""
     datos = request.json
     nombre = datos.get('nombre')
     apellidos = datos.get('apellidos')
-    email = datos.get('correo') # El frontend lo manda como 'correo'
+    email = datos.get('correo') 
     password = datos.get('password')
     telefono = datos.get('telefono')
     direccion = datos.get('direccion')
+    referencias = datos.get('referencias', '') # NUEVO CAMPO
     rol = datos.get('rol', 'cliente') 
     
-    # Encriptamos la contraseña por seguridad
     password_hash = generate_password_hash(password)
     
     try:
         conexion = obtener_conexion()
         cursor = conexion.cursor()
-        
-        # Verificar si el correo ya existe
         cursor.execute("SELECT id FROM usuarios WHERE email = %s", (email,))
         if cursor.fetchone():
             return jsonify({"error": "Este correo ya está registrado"}), 400
             
-        # Insertar el nuevo usuario
         cursor.execute(
             """
-            INSERT INTO usuarios (nombre, apellidos, email, password_hash, telefono, direccion, rol) 
-            VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id, nombre, rol;
+            INSERT INTO usuarios (nombre, apellidos, email, password_hash, telefono, direccion, referencias, rol) 
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id, nombre, apellidos, email, telefono, direccion, referencias, rol;
             """,
-            (nombre, apellidos, email, password_hash, telefono, direccion, rol)
+            (nombre, apellidos, email, password_hash, telefono, direccion, referencias, rol)
         )
         
-        nuevo_usuario = cursor.fetchone()
+        nuevo = cursor.fetchone()
         conexion.commit()
         cursor.close()
         conexion.close()
         
         return jsonify({
-            "mensaje": "Cuenta creada exitosamente",
+            "mensaje": "Cuenta creada",
             "usuario": {
-                "id": nuevo_usuario[0],
-                "nombre": nuevo_usuario[1],
-                "rol": nuevo_usuario[2]
+                "id": nuevo[0], "nombre": nuevo[1], "apellidos": nuevo[2], 
+                "email": nuevo[3], "telefono": nuevo[4], "direccion": nuevo[5], 
+                "referencias": nuevo[6], "rol": nuevo[7]
             }
         }), 201
-        
     except Exception as e:
-        if 'conexion' in locals():
-            conexion.rollback()
-        print(f"❌ ERROR AL REGISTRAR: {str(e)}")
-        return jsonify({"error": "Hubo un error al registrar el usuario. Revisa la base de datos."}), 500
+        if 'conexion' in locals(): conexion.rollback()
+        return jsonify({"error": "Error interno al registrar."}), 500
 
 
 @app.route('/api/login', methods=['POST'])
 def iniciar_sesion():
-    """Verifica credenciales e inicia sesión"""
     datos = request.json
     email = datos.get('email')
     password_ingresado = datos.get('password')
@@ -104,28 +138,31 @@ def iniciar_sesion():
     try:
         conexion = obtener_conexion()
         cursor = conexion.cursor(cursor_factory=RealDictCursor)
-        
         cursor.execute("SELECT * FROM usuarios WHERE email = %s;", (email,))
         usuario = cursor.fetchone()
-        
         cursor.close()
         conexion.close()
         
-        # Verificamos que exista y que la contraseña coincida
         if usuario and check_password_hash(usuario['password_hash'], password_ingresado):
+            token = jwt.encode({
+                'usuario_id': usuario['id'],
+                'rol': usuario['rol'],
+                'exp': datetime.datetime.utcnow() + datetime.timedelta(hours=24)
+            }, app.config['SECRET_KEY'], algorithm="HS256")
+
             return jsonify({
                 "mensaje": "Login exitoso",
-                "usuario": {
-                    "id": usuario['id'],
-                    "nombre": usuario['nombre'],
-                    "rol": usuario['rol']
+                "token": token,
+                "usuario": { 
+                    "id": usuario['id'], "nombre": usuario['nombre'], 
+                    "apellidos": usuario['apellidos'], "email": usuario['email'], 
+                    "telefono": usuario['telefono'], "direccion": usuario['direccion'], 
+                    "referencias": usuario.get('referencias', ''), "rol": usuario['rol']
                 }
             }), 200
         else:
             return jsonify({"error": "Correo o contraseña incorrectos"}), 401
-            
     except Exception as e:
-        print(f"❌ ERROR EN LOGIN: {str(e)}")
         return jsonify({"error": str(e)}), 500
 
 # ============================================================================
@@ -497,7 +534,8 @@ def historial_ventas_vendedor(vendedor_id):
                 u.email AS cliente_email,
                 u.telefono AS cliente_telefono,
                 u.direccion AS cliente_direccion,
-                p.id AS producto_id,  -- ¡ESTA ES LA LÍNEA MÁGICA QUE FALTABA!
+                u.referencias AS cliente_referencias,
+                p.id AS producto_id, 
                 p.nombre AS producto_nombre,
                 p.imagen_url,
                 det.cantidad,
@@ -542,8 +580,12 @@ def actualizar_estado_envio():
         return jsonify({"error": str(e)}), 500
 
 @app.route('/api/usuarios/<int:usuario_id>', methods=['PUT'])
-def actualizar_perfil(usuario_id):
+@token_requerido 
+def actualizar_perfil(usuario_id_token, usuario_id):
     """Permite al usuario actualizar sus datos y protege el cambio de contraseña"""
+    if usuario_id_token != usuario_id:
+        return jsonify({"error": "Bloqueo de seguridad: No tienes permiso para editar esta cuenta"}), 403
+
     datos = request.json
     try:
         conexion = obtener_conexion()
@@ -574,10 +616,10 @@ def actualizar_perfil(usuario_id):
             cursor.execute(
                 """
                 UPDATE usuarios 
-                SET nombre = %s, apellidos = %s, telefono = %s, direccion = %s
+                SET nombre = %s, apellidos = %s, telefono = %s, direccion = %s, referencias = %s
                 WHERE id = %s;
                 """,
-                (datos['nombre'], datos['apellidos'], datos['telefono'], datos['direccion'], usuario_id)
+                (datos['nombre'], datos['apellidos'], datos['telefono'], datos['direccion'], datos.get('referencias', ''), usuario_id)
             )
             
         conexion.commit()
@@ -834,83 +876,14 @@ def subir_imagen():
         nombre_unico = f"{uuid.uuid4().hex}.{extension}"
         ruta_guardado = os.path.join(app.config['UPLOAD_FOLDER'], nombre_unico)
         archivo.save(ruta_guardado)
-        url_publica = f"http://127.0.0.1:5000/static/uploads/{nombre_unico}"
+        url_publica = f"/static/uploads/{nombre_unico}"
         return jsonify({"url": url_publica}), 200
 
 
-# ============================================================================
-# RUTAS DE LOGÍSTICA Y TRAZABILIDAD
-# ============================================================================
-
-@app.route('/api/compras/<int:usuario_id>', methods=['GET'])
-def obtener_compras_cliente(usuario_id):
-    """Devuelve el historial de compras del cliente con el estatus de cada paquete"""
-    try:
-        conexion = obtener_conexion()
-        cursor = conexion.cursor(cursor_factory=RealDictCursor)
-        cursor.execute("""
-            SELECT do.id as detalle_id, o.fecha, p.nombre, p.imagen_url, 
-                   do.cantidad, do.precio_unitario, do.estado_envio, v.nombre as vendedor_nombre
-            FROM detalles_orden do
-            JOIN ordenes o ON do.orden_id = o.id
-            JOIN productos p ON do.producto_id = p.id
-            JOIN usuarios v ON p.vendedor_id = v.id
-            WHERE o.usuario_id = %s AND o.estado_pago = 'Pagado'
-            ORDER BY o.fecha DESC;
-        """, (usuario_id,))
-        compras = cursor.fetchall()
-        cursor.close()
-        conexion.close()
-        return jsonify(compras), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-@app.route('/api/ventas/<int:vendedor_id>', methods=['GET'])
-def obtener_ventas_vendedor(vendedor_id):
-    """Devuelve los productos que el vendedor debe empacar y enviar"""
-    try:
-        conexion = obtener_conexion()
-        cursor = conexion.cursor(cursor_factory=RealDictCursor)
-        cursor.execute("""
-            SELECT do.id as detalle_id, o.fecha, p.nombre, p.imagen_url, 
-                   do.cantidad, do.precio_unitario, do.estado_envio, c.nombre as cliente_nombre, c.email as cliente_email
-            FROM detalles_orden do
-            JOIN ordenes o ON do.orden_id = o.id
-            JOIN productos p ON do.producto_id = p.id
-            JOIN usuarios c ON o.usuario_id = c.id
-            WHERE p.vendedor_id = %s AND o.estado_pago = 'Pagado'
-            ORDER BY o.fecha DESC;
-        """, (vendedor_id,))
-        ventas = cursor.fetchall()
-        cursor.close()
-        conexion.close()
-        return jsonify(ventas), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-@app.route('/api/envios/<int:detalle_id>', methods=['PUT'])
-def actualizar_estado_envio(detalle_id):
-    """Permite al vendedor avanzar el estado de su paquete"""
-    try:
-        datos = request.json
-        nuevo_estado = datos.get('estado')
-        
-        estados_validos = ['Pendiente', 'Preparando', 'En Camino', 'Entregado']
-        if nuevo_estado not in estados_validos:
-            return jsonify({"error": "Estado inválido"}), 400
-            
-        conexion = obtener_conexion()
-        cursor = conexion.cursor()
-        cursor.execute("UPDATE detalles_orden SET estado_envio = %s WHERE id = %s;", (nuevo_estado, detalle_id))
-        conexion.commit()
-        cursor.close()
-        conexion.close()
-        return jsonify({"mensaje": "Estado actualizado correctamente"}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-
+@app.route('/ping', methods=['GET'])
+def mantener_despierto():
+    """Ruta ligera para el monitor de Uptime/Better Stack"""
+    return "pong", 200
 
 
 if __name__ == '__main__':
